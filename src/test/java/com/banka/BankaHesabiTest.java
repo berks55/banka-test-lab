@@ -109,4 +109,36 @@ class BankaHesabiTest {
         assertThrows(IllegalArgumentException.class,
                 () -> hesap.dovizKarsiligiCek(100, false, "EUR"));
     }
+
+    @Test
+    @DisplayName("MC/DC (durum kolu): Hesap BLOKE iken pozitif tutarla paraCek hata fırlatır")
+    void mcdcParaCekDurumAktifDegil() {
+        BankaHesabi hesap = new BankaHesabi(2000, false, dovizServisi);
+        hesap.blokeEt();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> hesap.paraCek(500, false));
+    }
+
+    @Test
+    @DisplayName("MC/DC (tutar kolu): Hesap AKTIF iken negatif tutarla paraCek hata fırlatır")
+    void mcdcParaCekNegatifTutar() {
+        BankaHesabi hesap = new BankaHesabi(2000, false, dovizServisi);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> hesap.paraCek(-50, false));
+    }
+
+    @Test
+    @DisplayName("Mockito (thenThrow): Dış döviz servisi istisna fırlatırsa yukarı yayılır")
+    void dovizServisiIstisnaFirlatirsaYayilir() {
+        when(dovizServisi.kurGetir("USD"))
+                .thenThrow(new RuntimeException("Kur servisi yanıt vermedi"));
+        BankaHesabi hesap = new BankaHesabi(5000, false, dovizServisi);
+
+        RuntimeException hata = assertThrows(RuntimeException.class,
+                () -> hesap.dovizKarsiligiCek(100, false, "USD"));
+        assertEquals("Kur servisi yanıt vermedi", hata.getMessage());
+        verify(dovizServisi, times(1)).kurGetir("USD");
+    }
 }
